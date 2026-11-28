@@ -41,6 +41,8 @@ fun TasksScreen(ctx: Context, now: Long, actions: AppActions) {
 
         TimeTrackerCard(ctx, now)
 
+        NightRoutineCard(ctx, now, actions)
+
         RoutineCard(ctx, now)
 
         SectionTitle("Mis tareas", "Las eliges en el ritual matutino o las sumas a hoy.")

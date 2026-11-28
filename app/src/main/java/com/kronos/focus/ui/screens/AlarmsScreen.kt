@@ -67,6 +67,13 @@ fun AlarmsScreen(ctx: Context, now: Long, actions: AppActions) {
     val lockedText = "No se puede cambiar una alarma que suena en menos de ${AppRulesConfig.ALARM_LOCK_HOURS} h."
 
     ScreenScaffold(fab = { AddFab("Alarma", Icons.Filled.Add) { msg = null; editing = AlarmEntry(0, 7, 0, AlarmTimes.ALL_DAYS, true, "") } }) {
+        val skipNote = AlarmStateStore.get(ctx).skipNote
+        if (skipNote.isNotBlank()) {
+            AppCard {
+                Text(skipNote, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyLarge)
+                SoftButton("Entendido", { AlarmStateStore.get(ctx).skipNote = ""; tick++; refresh() }, Modifier.fillMaxWidth())
+            }
+        }
         if (sleepLog.pendingRating()) {
             AppCard {
                 SectionTitle("¿Cómo te sentiste al despertar?", "Tu respuesta ajusta solo el despertar inteligente.")

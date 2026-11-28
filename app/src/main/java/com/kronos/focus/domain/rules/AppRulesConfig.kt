@@ -139,6 +139,14 @@ object AppRulesConfig {
     const val MUTE_MAX_USES = Int.MAX_VALUE
 
     // ---- Parámetros de comportamiento ----
+    // ---- Rutina nocturna (ver NightRoutineRules) ----
+    /** "Noche": desde esta hora (inclusive) hasta NIGHT_END_HOUR (exclusive) se exige la rutina nocturna para activar el Modo Dormir. */
+    const val NIGHT_START_HOUR = 18
+    const val NIGHT_END_HOUR = 6
+    /** Alarma "de la mañana": la que suena entre estas horas. Sin rutina nocturna completa esa noche, no suena. */
+    const val NIGHT_ALARM_FROM_HOUR = 3
+    const val NIGHT_ALARM_TO_HOUR = 12
+
     /** Tiempo máximo para terminar la rutina de la mañana; si no, vuelve a sonar la alarma completa. */
     const val ROUTINE_TIMEOUT_MIN = 15L
     /** Durante la rutina la música no se puede pausar y el volumen queda fijo en esta fracción del máximo (1 = máximo). */

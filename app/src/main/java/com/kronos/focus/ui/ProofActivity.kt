@@ -67,7 +67,7 @@ class ProofActivity : ComponentActivity() {
         val kind = intent.getStringExtra(EXTRA_KIND).orEmpty()
         camGranted = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         if (!camGranted) camLauncher.launch(Manifest.permission.CAMERA)
-        val verifying = VisionModel.isReady(this) && (kind == KIND_ROUTINE ||
+        val verifying = VisionModel.isReady(this) && (kind == KIND_ROUTINE || kind == KIND_NIGHT ||
             kind == KIND_MUST && AgendaStore.get(this).musts().firstOrNull { !it.done && it.name == task }?.verify == true)
         setContent {
             KronosTheme {
@@ -171,6 +171,7 @@ class ProofActivity : ComponentActivity() {
         if (ProofStore.get(this).append(task, kind, file)) {
             if (kind == KIND_FLEX) AgendaStore.get(this).setFlexDone(task, true)
             if (kind == KIND_MUST) AgendaStore.get(this).completeMust(task)
+            if (kind == KIND_NIGHT) com.kronos.focus.data.NightRoutineStore.get(this).completeStep(task)
             if (kind == KIND_ROUTINE) {
                 RoutineStore.get(this).completeStep(task)
                 AlarmFlow.routineStepDone(this)
@@ -191,6 +192,7 @@ class ProofActivity : ComponentActivity() {
         const val KIND_BLOCK = "block"
         const val KIND_MUST = "must"
         const val KIND_ROUTINE = "routine"
+        const val KIND_NIGHT = "night"
         @Volatile var visible = false
         fun intent(ctx: Context, task: String, kind: String) =
             Intent(ctx, ProofActivity::class.java).putExtra(EXTRA_TASK, task).putExtra(EXTRA_KIND, kind)

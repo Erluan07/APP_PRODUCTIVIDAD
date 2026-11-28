@@ -64,8 +64,21 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Primero crea una alarma: el Modo Dormir dura hasta que suene.", Toast.LENGTH_LONG).show()
             return
         }
+        // Rutina nocturna sin completar (de noche): no se activa el Modo Dormir.
+        val night = com.kronos.focus.data.NightRoutineStore.get(this)
+        val now = System.currentTimeMillis()
+        if (night.steps().isNotEmpty() && com.kronos.focus.domain.rules.NightRoutineRules.applies(now) && !night.isDone(now)) {
+            nightDialog = true
+            return
+        }
         sleepDialog = true   // pregunta rutina y tipo de QR (ver setContent)
     }
+
+    private var nightDialog by mutableStateOf(false)
+    /** Sube al volver de la cámara para repintar el avance de la rutina nocturna. */
+    private var nightTick by androidx.compose.runtime.mutableIntStateOf(0)
+
+    override fun onResume() { super.onResume(); nightTick++ }
 
     /** Diálogo "Antes de dormir" visible. */
     private var sleepDialog by mutableStateOf(false)
@@ -97,6 +110,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             KronosTheme {
                 AppRoot(actions)
+                if (nightDialog) {
+                    val tick = nightTick   // leerlo hace que el diálogo se repinte al volver de la cámara
+                    val night = com.kronos.focus.data.NightRoutineStore.get(this)
+                    val now = System.currentTimeMillis()
+                    NightGateDialog(
+                        steps = night.steps(), isDone = { night.isStepDone(it, now) }, current = night.current(now),
+                        onDo = { step -> startActivity(ProofActivity.intent(this, step, ProofActivity.KIND_NIGHT)) },
+                        onContinue = { nightDialog = false; sleepDialog = true },
+                        onClose = { nightDialog = false },
+                    )
+                }
                 if (sleepDialog) {
                     val routine = com.kronos.focus.data.RoutineStore.get(this)
                     SleepSetupDialog(

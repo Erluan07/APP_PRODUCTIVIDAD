@@ -26,6 +26,18 @@ object AlarmFlow {
             val occ = AlarmScheduler.nextOccurrence(ctx, now)
             val key = stamp ?: occ?.stamp
             if (key != null && s.lastRingStamp == key) return
+            // Rutina nocturna sin completar: la alarma de la mañana no suena.
+            val night = com.kronos.focus.data.NightRoutineStore.get(ctx)
+            val target = occ?.timeMs ?: now
+            if (night.shouldSkipAlarm(target)) {
+                s.lastRingStamp = key
+                s.skipNote = "Tu alarma de las " + (occ?.alarm?.hm() ?: "mañana") + " no sonó: anoche no completaste la rutina nocturna."
+                SleepTrackService.stop(ctx)
+                BunkerStateStore.get(ctx).endSleep()
+                AlarmScheduler.cancelRing(ctx)
+                AlarmScheduler.scheduleDaily(ctx)
+                return
+            }
             val early = if (smart) (((occ?.timeMs ?: now) - now) / 60_000L).toInt().coerceAtLeast(0) else 0
             SleepLogStore.get(ctx).recordWake(now, early, smart, AlarmScheduler.epochDay())
             SleepTrackService.stop(ctx)

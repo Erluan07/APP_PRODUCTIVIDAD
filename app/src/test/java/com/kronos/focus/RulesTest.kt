@@ -16,6 +16,7 @@ import com.kronos.focus.domain.limits.UsageLimits
 import com.kronos.focus.domain.rules.AppRulesConfig
 import com.kronos.focus.domain.rules.UninstallGuard
 import com.kronos.focus.domain.rules.AppInfoGuard
+import com.kronos.focus.domain.rules.NightRoutineRules
 import com.kronos.focus.domain.rules.SystemPanelGuard
 import com.kronos.focus.domain.alarm.AlarmEntry
 import com.kronos.focus.domain.alarm.AlarmTimes
@@ -117,6 +118,32 @@ class RulesTest {
         assertTrue(AppInfoGuard.isKronosForceStopScreen(listOf("Kronos Focus", "Force stop")))
         assertFalse(AppInfoGuard.isKronosForceStopScreen(listOf("WhatsApp", "Forzar detención")))        // otra app: se deja
         assertFalse(AppInfoGuard.isKronosForceStopScreen(listOf("Aplicaciones", "Kronos Focus", "WhatsApp"))) // la lista de apps: se deja
+    }
+
+    // ---- Rutina nocturna ----
+    private val utc = java.time.ZoneId.of("UTC")
+    private fun nt(day: Int, h: Int, m: Int = 0) = java.time.LocalDateTime.of(2026, 11, day, h, m).atZone(utc).toInstant().toEpochMilli()
+
+    @Test fun nightWindowAndHours() {
+        assertTrue(NightRoutineRules.applies(nt(13, 18), utc)); assertTrue(NightRoutineRules.applies(nt(13, 23), utc))
+        assertTrue(NightRoutineRules.applies(nt(14, 2), utc)); assertTrue(NightRoutineRules.applies(nt(14, 5, 59), utc))
+        assertFalse(NightRoutineRules.applies(nt(14, 6), utc)); assertFalse(NightRoutineRules.applies(nt(14, 12), utc))
+        assertFalse(NightRoutineRules.applies(nt(13, 17, 59), utc))
+        assertEquals(nt(13, 18), NightRoutineRules.windowStartMs(nt(13, 19), utc))
+        assertEquals(nt(13, 18), NightRoutineRules.windowStartMs(nt(14, 2), utc))     // de madrugada: sigue la noche anterior
+        assertEquals(nt(13, 18), NightRoutineRules.windowStartMs(nt(14, 12), utc))
+        assertEquals(nt(14, 18), NightRoutineRules.windowStartMs(nt(14, 18), utc))
+    }
+
+    @Test fun morningAlarmIsSkippedWithoutTheNightRoutine() {
+        val alarm = nt(14, 8)
+        assertFalse(NightRoutineRules.shouldSkipAlarm(true, nt(13, 23), alarm, utc))      // completada anoche: suena
+        assertFalse(NightRoutineRules.shouldSkipAlarm(true, nt(14, 1), alarm, utc))       // completada de madrugada: suena
+        assertTrue(NightRoutineRules.shouldSkipAlarm(true, nt(13, 10), alarm, utc))       // completada de día, antes de la noche: no vale
+        assertTrue(NightRoutineRules.shouldSkipAlarm(true, 0L, alarm, utc))               // nunca completada: no suena
+        assertFalse(NightRoutineRules.shouldSkipAlarm(false, 0L, alarm, utc))             // sin rutina configurada: suena
+        assertFalse(NightRoutineRules.shouldSkipAlarm(true, 0L, nt(14, 15), utc))         // alarma de la tarde: no cuenta
+        assertFalse(NightRoutineRules.shouldSkipAlarm(true, 0L, nt(14, 2), utc))          // alarma de madrugada (antes de las 3): no cuenta
     }
 
     // ---- Contador de tiempos ----

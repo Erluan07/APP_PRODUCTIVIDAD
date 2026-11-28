@@ -55,6 +55,8 @@ object TestMode {
         s.phase = AlarmPhase.IDLE
         s.danceArmed = false; s.danceRequired = false; s.muteUntilMs = 0L; s.muteUses = 0; s.routineDeadlineMs = 0L; s.ritualDeadlineMs = 0L; s.ringNote = ""
         RoutineStore.get(app).reset()
+        com.kronos.focus.data.NightRoutineStore.get(app).reset()
+        s.skipNote = ""
         BunkerStateStore.get(app).forceEnd()
         AgendaStore.get(app).resetDayForTest()
         AwakeWatchService.stop(app)

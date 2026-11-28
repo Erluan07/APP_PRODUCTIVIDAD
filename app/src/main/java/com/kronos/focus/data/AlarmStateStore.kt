@@ -30,6 +30,11 @@ class AlarmStateStore private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getLong("routine_deadline", 0L)
         set(v) { prefs.edit().putLong("routine_deadline", v).apply() }
 
+    /** Aviso de la última alarma que no sonó por no completar la rutina nocturna (se borra al descartarlo). */
+    var skipNote: String
+        get() = prefs.getString("skip_note", "") ?: ""
+        set(v) { prefs.edit().putString("skip_note", v).apply() }
+
     /** Cuándo empezó a sonar la alarma por última vez (el QR bailable tiene que ser posterior). */
     var ringStartMs: Long
         get() = prefs.getLong("ring_start", 0L)
