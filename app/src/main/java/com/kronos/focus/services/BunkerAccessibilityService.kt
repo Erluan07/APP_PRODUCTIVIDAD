@@ -10,6 +10,8 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.kronos.focus.data.UsageLimitStore
 import com.kronos.focus.domain.limits.LimitBlock
+import com.kronos.focus.domain.rules.AppInfoGuard
+import com.kronos.focus.domain.rules.SystemPanelGuard
 import com.kronos.focus.domain.rules.UninstallGuard
 import com.kronos.focus.domain.limits.UsageLimits
 import android.content.pm.PackageManager
@@ -168,6 +170,8 @@ class BunkerAccessibilityService : AccessibilityService() {
         // Mientras suena la alarma (o hay Wake-Up Check) nada puede estar delante de la pantalla de alarma.
         if (alarm.uiRequired()) {
             hideOverlay()   // el aviso de "Modo dormir/búnker" jamás debe tapar la alarma ni la rutina
+            // Con la alarma o la rutina activas no se puede apagar el teléfono: se cierran la barra de notificaciones y el menú de apagado.
+            if (!TestMode.active(this) && (pkg == "com.android.systemui" || pkg.contains("globalactions"))) closeSystemPanels(event)
             if (pkg != AppRulesConfig.APP_PACKAGE && pkg !in AppRulesConfig.SYSTEM_ALLOWED && pkg !in imes) {
                 runCatching {
                     startActivity(Intent(this, com.kronos.focus.ui.alarm.AlarmActivity::class.java)
@@ -186,6 +190,8 @@ class BunkerAccessibilityService : AccessibilityService() {
             lastPackage = pkg
             return
         }
+        // Forzar la detención de Kronos desde Ajustes apagaría el bloqueo y las alarmas: se cierra esa pantalla siempre (con o sin búnker).
+        if (pkg != AppRulesConfig.APP_PACKAGE && isSettingsPackage(pkg)) scheduleAppInfoGuard()
         if (handleLimits(pkg)) { lastPackage = pkg; return }
         if (!state.isActive()) { hideOverlay(); lastPackage = pkg; return }
 
@@ -219,6 +225,55 @@ class BunkerAccessibilityService : AccessibilityService() {
     private fun isBlockable(pkg: String): Boolean {
         if (pkg in AppRulesConfig.ALWAYS_BLOCKED_IN_BUNKER || AppRulesConfig.BLOCKED_PREFIXES.any { pkg.startsWith(it) } || pkg.contains(".settings")) return true
         return launchable.getOrPut(pkg) { packageManager.getLaunchIntentForPackage(pkg) != null }
+    }
+
+    private var lastPanelClose = 0L
+
+    private fun closeSystemPanels(event: AccessibilityEvent) {
+        // Cerrar la barra también genera un evento ("panel desaparecido"): se ignora para no entrar en bucle.
+        if (android.os.Build.VERSION.SDK_INT >= 28 &&
+            (event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) != 0) return
+        val now = System.currentTimeMillis()
+        if (now - lastPanelClose < 400L) return
+        lastPanelClose = now
+        if (SystemPanelGuard.isPowerMenu(event.className?.toString(), event.text.joinToString(" "))) performGlobalAction(GLOBAL_ACTION_BACK)
+        if (android.os.Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+    }
+
+    // ---- Forzar detención de Kronos desde Ajustes ----
+    private fun isSettingsPackage(pkg: String) =
+        pkg in AppRulesConfig.ALWAYS_BLOCKED_IN_BUNKER || AppRulesConfig.BLOCKED_PREFIXES.any { pkg.startsWith(it) } || pkg.contains(".settings")
+
+    /** Lee los textos visibles de la ventana activa (solo se llama con Ajustes al frente). */
+    private fun visibleTexts(): Pair<String?, List<String>> {
+        val root = runCatching { rootInActiveWindow }.getOrNull() ?: return null to emptyList()
+        val out = ArrayList<String>()
+        val queue = ArrayDeque<android.view.accessibility.AccessibilityNodeInfo>()
+        queue.add(root)
+        var seen = 0
+        while (queue.isNotEmpty() && seen < 400) {
+            val n = queue.removeFirst(); seen++
+            n.text?.let { out.add(it.toString()) }
+            n.contentDescription?.let { out.add(it.toString()) }
+            for (i in 0 until n.childCount) runCatching { n.getChild(i) }.getOrNull()?.let { queue.add(it) }
+        }
+        return root.packageName?.toString() to out
+    }
+
+    /** Si Ajustes muestra la información de Kronos (con "Forzar detención"), la cierra. La pantalla carga despacio: se revisa 3 veces. */
+    private fun guardAppInfo() {
+        val (pkg, texts) = visibleTexts()
+        if (pkg == null || !isSettingsPackage(pkg)) return
+        if (AppInfoGuard.isKronosForceStopScreen(texts)) {
+            showOverlay("Kronos Focus", "\nNo se puede forzar la detención de Kronos Focus.\nEsa decisión ya está tomada.")
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+    }
+
+    private fun scheduleAppInfoGuard() {
+        guardAppInfo()
+        handler.postDelayed({ guardAppInfo() }, 400L)
+        handler.postDelayed({ guardAppInfo() }, 1_200L)
     }
 
     private var lastBlockMs = 0L

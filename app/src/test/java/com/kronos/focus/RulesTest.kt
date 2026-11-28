@@ -15,6 +15,8 @@ import com.kronos.focus.domain.limits.LimitBlock
 import com.kronos.focus.domain.limits.UsageLimits
 import com.kronos.focus.domain.rules.AppRulesConfig
 import com.kronos.focus.domain.rules.UninstallGuard
+import com.kronos.focus.domain.rules.AppInfoGuard
+import com.kronos.focus.domain.rules.SystemPanelGuard
 import com.kronos.focus.domain.alarm.AlarmEntry
 import com.kronos.focus.domain.alarm.AlarmTimes
 import com.kronos.focus.domain.alarm.DanceQr
@@ -99,6 +101,22 @@ class RulesTest {
         val rang = AlarmTimes.next(listOf(nap), cal(12, 23, 59), null)!!   // ocurrencia del 13 a las 00:00
         val edited = nap.copy(hour = 8)
         assertEquals(cal(13, 8), AlarmTimes.next(listOf(edited), cal(13, 2), rang.stamp)!!.timeMs)
+    }
+
+    // ---- Menú de apagado y "Forzar detención" ----
+    @Test fun powerMenuIsRecognized() {
+        assertTrue(SystemPanelGuard.isPowerMenu("com.android.systemui.globalactions.GlobalActionsDialogLite", ""))
+        assertTrue(SystemPanelGuard.isPowerMenu("android.app.Dialog", "Apagar Reiniciar"))
+        assertTrue(SystemPanelGuard.isPowerMenu("androidx.appcompat.app.AlertDialog", "Power off"))
+        assertFalse(SystemPanelGuard.isPowerMenu("android.widget.FrameLayout", "Notification shade."))   // la barra no es el menú
+        assertFalse(SystemPanelGuard.isPowerMenu("android.widget.FrameLayout", "Apagar linterna"))      // sin ser un diálogo
+    }
+
+    @Test fun kronosForceStopScreenIsRecognized() {
+        assertTrue(AppInfoGuard.isKronosForceStopScreen(listOf("Información de la aplicación", "Kronos Focus", "Desinstalar", "Forzar detención")))
+        assertTrue(AppInfoGuard.isKronosForceStopScreen(listOf("Kronos Focus", "Force stop")))
+        assertFalse(AppInfoGuard.isKronosForceStopScreen(listOf("WhatsApp", "Forzar detención")))        // otra app: se deja
+        assertFalse(AppInfoGuard.isKronosForceStopScreen(listOf("Aplicaciones", "Kronos Focus", "WhatsApp"))) // la lista de apps: se deja
     }
 
     // ---- Contador de tiempos ----

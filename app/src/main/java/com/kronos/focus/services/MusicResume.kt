@@ -26,6 +26,8 @@ object MusicResume {
     @Volatile private var guardFrom = 0L
     @Volatile private var lastNudge = 0L
     @Volatile private var lastLaunch = 0L
+    @Volatile private var launches = 0
+    private const val MAX_LAUNCHES = 2
 
     /** Salidas de audio Bluetooth conectadas (audífonos, parlantes, audífonos para sordera). No requiere permisos. */
     fun bluetoothAudioConnected(ctx: Context): Boolean {
@@ -35,7 +37,15 @@ object MusicResume {
         return runCatching { am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in bt } }.getOrDefault(false)
     }
 
-    fun isPlaying(ctx: Context) = ctx.getSystemService(AudioManager::class.java)?.isMusicActive == true
+    /**
+     * ¿Está sonando música? Cuenta el audio del teléfono Y la sesión de Spotify: con Spotify Connect (suena en el PC) el
+     * teléfono no reproduce audio, pero su sesión de medios dice "reproduciendo".
+     */
+    fun isPlaying(ctx: Context) =
+        ctx.getSystemService(AudioManager::class.java)?.isMusicActive == true || sessionPlaying(ctx)
+
+    private fun sessionPlaying(ctx: Context): Boolean =
+        controller(ctx)?.playbackState?.state == android.media.session.PlaybackState.STATE_PLAYING
 
     /** ¿Está activado el acceso a notificaciones de Kronos (permite controlar Spotify de forma fiable)? */
     fun hasSessionAccess(ctx: Context): Boolean =
@@ -54,6 +64,7 @@ object MusicResume {
         val app = ctx.applicationContext
         volumeUp(app)   // el volumen sube de una, antes de que empiece a sonar
         guardFrom = System.currentTimeMillis() + 12_000L   // deja tiempo a que arranque la primera vez
+        launches = 0
         handler.postDelayed({ nudge(app) }, 1_200L)
         handler.postDelayed({ if (!isPlaying(app)) nudge(app) }, 4_000L)
         handler.postDelayed({ if (!isPlaying(app)) { launchSpotify(app); handler.postDelayed({ nudge(app) }, 3_000L) } }, 7_000L)
@@ -76,10 +87,14 @@ object MusicResume {
         val now = System.currentTimeMillis()
         val am = ctx.getSystemService(AudioManager::class.java) ?: return
         volumeUp(ctx)
-        if (now < guardFrom || now - lastNudge < 3_000L || am.isMusicActive) return
+        if (now < guardFrom || now - lastNudge < 3_000L || isPlaying(ctx)) return
         lastNudge = now
         nudge(ctx.applicationContext)
-        if (now - lastLaunch > 30_000L) { launchSpotify(ctx.applicationContext) }
+        // Abrir Spotify te saca de la pantalla en la que estés (p. ej. la cámara): solo unas pocas veces y nunca con la cámara abierta.
+        if (now - lastLaunch > 60_000L && launches < MAX_LAUNCHES && !com.kronos.focus.ui.ProofActivity.visible) {
+            launches++
+            launchSpotify(ctx.applicationContext)
+        }
     }
 
     /** Lo que suena ahora (título, artista, carátula) leído de la sesión de medios; null sin acceso o sin nada activo. */
