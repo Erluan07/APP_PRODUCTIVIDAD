@@ -20,7 +20,7 @@ class NightRoutineStore private constructor(private val prefs: SharedPreferences
 
     private fun saveSteps(list: List<String>) { prefs.edit().putString("steps", JSONArray(list).toString()).apply() }
 
-    /** Solo se edita de día: de noche cambiar los pasos sería una forma de saltarse la rutina. */
+    /** Quitar o reordenar pasos solo de día (de noche sería una forma de saltarse la rutina). Añadir se puede siempre: solo la hace más exigente. */
     fun editable(now: Long = System.currentTimeMillis()): Boolean = !NightRoutineRules.applies(now)
 
     fun add(name: String): Boolean {

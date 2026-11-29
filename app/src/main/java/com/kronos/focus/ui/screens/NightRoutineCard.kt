@@ -14,7 +14,7 @@ import com.kronos.focus.ui.AppActions
 import com.kronos.focus.ui.ProofActivity
 import com.kronos.focus.ui.components.*
 
-/** Rutina nocturna: de día se edita; de noche muestra el avance y deja hacer el paso actual. Sin música. */
+/** Rutina nocturna: añadir pasos siempre; quitar/reordenar solo de día; de noche muestra el avance y deja hacer el paso actual. Sin música. */
 @Composable
 fun NightRoutineCard(ctx: Context, now: Long, actions: AppActions) {
     val store = NightRoutineStore.get(ctx)
@@ -45,14 +45,17 @@ fun NightRoutineCard(ctx: Context, now: Long, actions: AppActions) {
                 }
             }
         }
-        if (editable) {
-            OutlinedTextField(
-                name, { name = it }, label = { Text("Nuevo paso") }, singleLine = true,
-                shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
-            )
-            SoftButton("Añadir paso", { if (store.add(name)) { name = ""; tick++ } }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
-            MutedText("Los pasos solo se pueden cambiar de día (de ${com.kronos.focus.domain.rules.AppRulesConfig.NIGHT_END_HOUR}:00 a ${com.kronos.focus.domain.rules.AppRulesConfig.NIGHT_START_HOUR}:00).")
-        } else if (steps.isNotEmpty()) {
+        // Añadir pasos se puede siempre (solo hace la rutina más exigente). Quitarlos o reordenarlos, solo de día.
+        OutlinedTextField(
+            name, { name = it }, label = { Text("Nuevo paso") }, singleLine = true,
+            shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
+        )
+        SoftButton("Añadir paso", { if (store.add(name)) { name = ""; tick++ } }, Modifier.fillMaxWidth(), enabled = name.isNotBlank())
+        MutedText(
+            if (editable) "De día puedes añadir, quitar y reordenar pasos."
+            else "De noche solo puedes añadir pasos. Quitarlos o reordenarlos se puede de ${com.kronos.focus.domain.rules.AppRulesConfig.NIGHT_END_HOUR}:00 a ${com.kronos.focus.domain.rules.AppRulesConfig.NIGHT_START_HOUR}:00.",
+        )
+        if (!editable && steps.isNotEmpty()) {
             if (current != null) CtaButton("Hacer: $current", { actions.openProof(current, ProofActivity.KIND_NIGHT) }, Modifier.fillMaxWidth())
             else StatusPill("Rutina completa: ya puedes dormir", Tone.OK)
         }
