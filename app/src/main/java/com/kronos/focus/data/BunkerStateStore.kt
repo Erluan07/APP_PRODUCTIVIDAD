@@ -159,6 +159,15 @@ class BunkerStateStore private constructor(
         stats.recordBlocked(epochDay(System.currentTimeMillis()))
     }
 
+    /** Diagnóstico de la barra de notificaciones: cuántos avisos del sistema llegaron durante alarma/rutina y el último (clase | texto). */
+    fun recordPanel(cls: String, text: String) {
+        prefs.edit().putInt("panel_count", prefs.getInt("panel_count", 0) + 1)
+            .putString("panel_last", "$cls | $text".take(120)).putLong("panel_at", System.currentTimeMillis()).apply()
+    }
+
+    fun lastPanel(): Triple<String, Long, Int>? =
+        prefs.getString("panel_last", null)?.let { Triple(it, prefs.getLong("panel_at", 0L), prefs.getInt("panel_count", 0)) }
+
     /** Último paquete que el bloqueo sacó de pantalla y cuándo (para entender bloqueos inesperados). */
     fun lastBlocked(): Pair<String, Long>? =
         prefs.getString("last_blocked", null)?.let { it to prefs.getLong("last_blocked_at", 0L) }

@@ -172,6 +172,7 @@ class BunkerAccessibilityService : AccessibilityService() {
             hideOverlay()   // el aviso de "Modo dormir/búnker" jamás debe tapar la alarma ni la rutina
             // Con la alarma o la rutina activas no se puede apagar el teléfono: se cierran la barra de notificaciones y el menú de apagado.
             if (!TestMode.active(this) && (pkg == "com.android.systemui" || pkg.contains("globalactions"))) closeSystemPanels(event)
+            startPanelTick()   // además de reaccionar al evento, la barra se cierra cada pocos cientos de ms: no depende de que el sistema avise
             if (pkg != AppRulesConfig.APP_PACKAGE && pkg !in AppRulesConfig.SYSTEM_ALLOWED && pkg !in imes) {
                 runCatching {
                     startActivity(Intent(this, com.kronos.focus.ui.alarm.AlarmActivity::class.java)
@@ -228,12 +229,30 @@ class BunkerAccessibilityService : AccessibilityService() {
     }
 
     private var lastPanelClose = 0L
+    private var panelTickOn = false
+
+    /** Mientras haya alarma/rutina, cierra la barra de notificaciones cada 350 ms (no hace nada si ya está cerrada). */
+    private val panelTick = object : Runnable {
+        override fun run() {
+            if (::alarm.isInitialized && alarm.uiRequired() && !TestMode.active(this@BunkerAccessibilityService)) {
+                if (android.os.Build.VERSION.SDK_INT >= 31) performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+                handler.postDelayed(this, 350L)
+            } else panelTickOn = false
+        }
+    }
+
+    private fun startPanelTick() {
+        if (panelTickOn) return
+        panelTickOn = true
+        handler.post(panelTick)
+    }
 
     private fun closeSystemPanels(event: AccessibilityEvent) {
         // Cerrar la barra también genera un evento ("panel desaparecido"): se ignora para no entrar en bucle.
         if (android.os.Build.VERSION.SDK_INT >= 28 &&
             (event.contentChangeTypes and AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_DISAPPEARED) != 0) return
         val now = System.currentTimeMillis()
+        state.recordPanel(event.className?.toString() ?: "?", event.text.joinToString(" "))   // para ver en Modo prueba qué avisa el sistema
         if (now - lastPanelClose < 400L) return
         lastPanelClose = now
         if (SystemPanelGuard.isPowerMenu(event.className?.toString(), event.text.joinToString(" "))) performGlobalAction(GLOBAL_ACTION_BACK)
@@ -341,6 +360,7 @@ class BunkerAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(panelTick)
         runCatching { unregisterReceiver(screenReceiver) }
         super.onDestroy()
     }

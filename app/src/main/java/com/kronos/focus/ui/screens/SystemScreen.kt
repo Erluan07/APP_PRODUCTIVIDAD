@@ -147,6 +147,9 @@ fun SystemSection(ctx: Context, now: Long, a11y: Boolean, actions: AppActions) {
             BunkerStateStore.get(ctx).lastBlocked()?.let { (p, at) ->
                 MutedText("Último bloqueado: $p · hace ${((now - at) / 1000).coerceAtLeast(0)} s")
             }
+            BunkerStateStore.get(ctx).lastPanel()?.let { (info, at, n) ->
+                MutedText("Barra/apagado durante alarma: $n avisos · último hace ${((now - at) / 1000).coerceAtLeast(0)} s: $info")
+            }
             if (testOn) {
                 val left = ((com.kronos.focus.services.TestMode.until(ctx) - now) / 1000).coerceAtLeast(0)
                 StatusPill("Activo · quedan %d:%02d".format(left / 60, left % 60), Tone.WARN)
