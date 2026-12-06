@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Tiempo en internet</title>
+<style>
+  body { margin:0; width:340px; background:#06131a; color:#e8f6f4; font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif; }
+  main { padding:14px; display:flex; flex-direction:column; gap:10px; }
+  h1 { margin:0; font-size:16px; } .big { font-size:30px; font-weight:700; } .muted { color:#8fb3b0; font-size:12px; }
+  .row { display:flex; flex-direction:column; gap:3px; } .head { display:flex; justify-content:space-between; }
+  .bar { height:8px; background:#12394a; border-radius:5px; overflow:hidden; } .bar i { display:block; height:100%; background:#2dd4bf; }
+  .bar.over i { background:#f87171; } a { color:#2dd4bf; cursor:pointer; text-decoration:none; }
+</style></head><body><main>
+  <h1>⏱ Tiempo en internet</h1>
+  <div><div class="big" id="total">0 min</div><div class="muted">hoy, contando solo cuando usas el navegador o hay sonido</div></div>
+  <div id="rules"></div>
+  <div><div class="muted" style="margin-bottom:4px">Sitios de hoy</div><div id="sites"></div></div>
+  <div class="muted" id="yday"></div>
+  <a id="opts">Cambiar límites →</a>
+</main><script src="core.js"></script><script src="popup.js"></script></body></html>
