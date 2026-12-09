@@ -66,6 +66,7 @@ async function tick() {
 
 /** Bloquea lo que pasó su límite: reglas de navegación para el resto del día y redirige las pestañas ya abiertas. */
 async function enforce(state, usage) {
+  usage = Core.rollover(usage, Date.now()).usage;      // si ya es otro día, el uso de ayer no cuenta (aunque el tick aún no haya corrido)
   const exceeded = Core.evaluate(state.rules, usage).filter((e) => e.exceeded);
   const dnr = exceeded.filter((e) => !e.rule.liveOnly).map((e) => ({
     id: BLOCK_ID_BASE + e.rule.id, priority: 1,
