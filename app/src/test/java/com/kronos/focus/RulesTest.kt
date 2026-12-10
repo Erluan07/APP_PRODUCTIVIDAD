@@ -327,4 +327,15 @@ class RulesTest {
         assertEquals(3, StreakCalc.current(days, 16L)) // hoy aún sin cumplir: cuenta hasta ayer
         assertEquals(0, StreakCalc.current(mapOf(15L to bad, 14L to bad), 15L))
     }
+
+    @Test fun alarmaSonandoSeResuelveDesdeSuStamp() {
+        val a = com.kronos.focus.domain.alarm.AlarmEntry(7, 8, 0, com.kronos.focus.domain.alarm.AlarmTimes.ALL_DAYS, true, "")
+        val occ = com.kronos.focus.domain.alarm.AlarmTimes.next(listOf(a), System.currentTimeMillis(), null)!!
+        val back = com.kronos.focus.domain.alarm.AlarmTimes.fromStamp(listOf(a), occ.stamp)!!
+        assertEquals(occ.timeMs, back.timeMs); assertEquals(7, back.alarm.id)
+        // Cuando ya sonó, next() apunta al día siguiente: es el fallo que omitía la alarma tras una rutina completa.
+        val after = com.kronos.focus.domain.alarm.AlarmTimes.next(listOf(a), occ.timeMs + 2_000L, null)!!
+        assertTrue(after.timeMs > occ.timeMs)
+        assertEquals(null, com.kronos.focus.domain.alarm.AlarmTimes.fromStamp(listOf(a), "x#y"))
+    }
 }

@@ -13,6 +13,8 @@ import com.kronos.focus.domain.agenda.AgendaBlock
 import com.kronos.focus.domain.agenda.AgendaValidator
 import com.kronos.focus.domain.agenda.MustRules
 import com.kronos.focus.domain.agenda.MustTask
+import com.kronos.focus.domain.alarm.AlarmTimes
+import com.kronos.focus.data.AlarmConfigStore
 import kotlin.random.Random
 
 /** Máquina de estados de la alarma. Toda transición pasa por aquí. */
@@ -23,7 +25,8 @@ object AlarmFlow {
         val s = AlarmStateStore.get(ctx)
         run {
             val now = System.currentTimeMillis()
-            val occ = AlarmScheduler.nextOccurrence(ctx, now)
+            // Si suena por su hora límite, la ocurrencia es la del [stamp] (nextOccurrence ya apunta a MAÑANA y la omitiría por error).
+            val occ = AlarmTimes.fromStamp(AlarmConfigStore.get(ctx).all(), stamp) ?: AlarmScheduler.nextOccurrence(ctx, now)
             val key = stamp ?: occ?.stamp
             if (key != null && s.lastRingStamp == key) return
             // Rutina nocturna sin completar: la alarma de la mañana no suena.

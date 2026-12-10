@@ -54,6 +54,18 @@ object AlarmTimes {
         return null
     }
 
+    /** La ocurrencia que describe [stamp] ("día#id#minutos"), o null si la alarma ya no existe. Sirve cuando la alarma está sonando: [next] ya no la devuelve (su hora pasó). */
+    fun fromStamp(alarms: List<AlarmEntry>, stamp: String?): Occurrence? {
+        val p = stamp?.split('#') ?: return null
+        if (p.size != 3) return null
+        val day = p[0].toLongOrNull() ?: return null
+        val id = p[1].toIntOrNull() ?: return null
+        val min = p[2].toIntOrNull() ?: return null
+        val a = alarms.firstOrNull { it.id == id } ?: return null
+        val t = LocalDate.ofEpochDay(day).atTime(min / 60, min % 60).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return Occurrence(a.copy(hour = min / 60, minute = min % 60), day, t)
+    }
+
     /** Una alarma activa que suena en menos de [lockHours] horas no se puede cambiar, apagar ni borrar. */
     fun isLocked(a: AlarmEntry, now: Long, ringedStamp: String?, lockHours: Long): Boolean {
         if (!a.enabled) return false
