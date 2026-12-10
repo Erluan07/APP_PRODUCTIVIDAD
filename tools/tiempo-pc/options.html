@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Tiempo en internet · límites</title>
+<style>
+  body { margin:0; background:#06131a; color:#e8f6f4; font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif; display:flex; justify-content:center; padding:24px 16px; }
+  main { width:100%; max-width:680px; display:flex; flex-direction:column; gap:14px; }
+  h1 { margin:0; font-size:24px; } .card { background:#0d2430; border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  .muted { color:#8fb3b0; font-size:13px; } .warn { color:#fcd34d; font-size:13px; } .err { color:#fca5a5; }
+  .rule { display:grid; grid-template-columns:1fr 90px auto auto; gap:8px; align-items:center; }
+  input[type=text], input[type=number] { background:#071a22; color:#e8f6f4; border:1px solid #1f4a55; border-radius:8px; padding:8px 10px; font:inherit; width:100%; box-sizing:border-box; }
+  label { font-size:13px; color:#8fb3b0; display:flex; gap:5px; align-items:center; }
+  button { background:#2dd4bf; color:#032; border:0; border-radius:10px; padding:10px 14px; font:600 14px system-ui; cursor:pointer; }
+  button.soft { background:#12394a; color:#e8f6f4; } .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .name { font-weight:600; }
+</style></head><body><main>
+  <h1>⏱ Límites de tiempo en internet</h1>
+  <div class="card">
+    <div class="muted">Cada día cuenta de nuevo desde las 00:00. Al llegar al límite, el sitio se bloquea hasta mañana. Los límites <b>más bajos</b> y los sitios nuevos se aplican al instante; <b>subir un límite o quitar un sitio tarda 24 horas</b> en aplicarse, para que no puedas aflojarlos en caliente.</div>
+    <div id="rules"></div>
+    <div class="muted" id="none"></div>
+  </div>
+  <div class="card">
+    <div class="name">Añadir un sitio</div>
+    <div class="chips" id="chips"></div>
+    <div class="rule"><input type="text" id="pat" placeholder="twitch.tv"><input type="number" id="lim" min="0" value="60" title="minutos al día"><label><input type="checkbox" id="live"> solo directos</label><button id="add">Añadir</button></div>
+    <div class="muted">“Solo directos” solo cuenta el tiempo en directos de YouTube; en Twitch y Kick todo es directo, déjalo sin marcar.</div>
+  </div>
+  <div class="card"><button id="save">Guardar cambios</button><div id="msg" class="muted"></div></div>
+</main><script src="core.js"></script><script src="options.js"></script></body></html>

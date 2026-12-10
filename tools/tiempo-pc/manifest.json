@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Kronos · Tiempo en internet",
+  "version": "0.1.0",
+  "description": "Cuenta cuánto tiempo pasas en cada sitio y bloquea los que superan tu límite diario. Todo queda en tu navegador.",
+  "permissions": ["storage", "alarms", "idle", "tabs", "declarativeNetRequest", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Tiempo en internet", "default_popup": "popup.html", "default_icon": { "16": "icono16.png", "48": "icono48.png" } },
+  "options_page": "options.html",
+  "icons": { "16": "icono16.png", "48": "icono48.png", "128": "icono128.png" },
+  "web_accessible_resources": [{ "resources": ["bloqueado.html", "bloqueado.js", "icono128.png"], "matches": ["<all_urls>"] }]
+}
